@@ -9,25 +9,34 @@ from pathlib import Path
 
 
 def cmd_run(args: argparse.Namespace) -> None:
-    from pipeline.preprocess import preprocess
+    from pipeline.preprocess import load_pages
     from pipeline.segment import segment
     from pipeline.transcribe import transcribe
     from pipeline.recompose import recompose
     from pipeline.clean import clean
     from pipeline.expand import expand
 
-    print(f"[1/6] Preprocessing {args.input} ...")
-    img = preprocess(args.input)
+    print(f"[1/6] Loading {args.input} ...")
+    pages = load_pages(args.input)
+    n = len(pages)
+    if n > 1:
+        print(f"      {n} pages detected")
 
     print("[2/6] Segmenting lines ...")
-    line_images = segment(img)
-    print(f"      {len(line_images)} lines detected")
+    all_raw: list[str] = []
+    for i, page_img in enumerate(pages):
+        if n > 1:
+            print(f"      Page {i + 1}/{n} ...")
+        line_images = segment(page_img)
+        raw_lines = transcribe(line_images, args.model)
+        all_raw.extend(raw_lines)
+        if n > 1 and i < n - 1:
+            all_raw.append('')  # blank line → paragraph break between pages
 
-    print(f"[3/6] Transcribing with {args.model} ...")
-    raw_lines = transcribe(line_images, args.model)
+    print(f"[3/6] Transcribed {sum(1 for l in all_raw if l)} lines")
 
     print("[4/6] Recomposing markdown ...")
-    text = recompose(raw_lines)
+    text = recompose(all_raw)
 
     print("[5/6] Cleaning typography ...")
     text = clean(text)
@@ -52,17 +61,27 @@ def cmd_train(args: argparse.Namespace) -> None:
 
 
 def cmd_segment(args: argparse.Namespace) -> None:
-    from pipeline.preprocess import preprocess
+    from pipeline.preprocess import load_pages
     from pipeline.segment import segment, save_line_images
 
-    print(f"Preprocessing {args.input} ...")
-    img = preprocess(args.input)
+    print(f"Loading {args.input} ...")
+    pages = load_pages(args.input)
+    n = len(pages)
+    if n > 1:
+        print(f"  {n} pages detected")
 
-    print("Segmenting ...")
-    line_images = segment(img)
+    total = 0
+    for i, page_img in enumerate(pages):
+        prefix = f"p{i + 1:03d}_" if n > 1 else ""
+        if n > 1:
+            print(f"  Segmenting page {i + 1}/{n} ...")
+        line_images = segment(page_img)
+        paths = save_line_images(line_images, args.out_dir, prefix=prefix)
+        total += len(paths)
+        if n > 1:
+            print(f"    {len(paths)} lines")
 
-    paths = save_line_images(line_images, args.out_dir)
-    print(f"Saved {len(paths)} line images to {args.out_dir}/")
+    print(f"Saved {total} line images to {args.out_dir}/")
     print("Fill in .gt.txt files alongside each .png for annotation.")
 
 

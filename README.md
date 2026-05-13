@@ -72,7 +72,7 @@ python htr_md.py run \
 ### 1. Segmenter une page pour l'annoter
 
 ```bash
-python htr_md.py segment --input page.jpg --out-dir dataset/session1/
+python3.11 htr_md.py segment --input page.jpg --out-dir dataset/session1/
 ```
 
 Produit `dataset/session1/line_0000.png`, `line_0001.png`, etc.
@@ -104,17 +104,17 @@ line_0002.gt.txt → "dit-il ||voix basse||."
 ### 3. Vérifier le dataset
 
 ```bash
-python train/prepare_dataset.py --input nouvelle_page.jpg --out-dir dataset/
+python3.11 train/prepare_dataset.py --input nouvelle_page.jpg --out-dir dataset/
 ```
 
 ### 4. Lancer l'entraînement
 
 ```bash
 # Entraînement depuis zéro
-python htr_md.py train --data dataset/ --output models/mon_modele.mlmodel
+python3.11 htr_md.py train --data dataset/ --output models/mon_modele.mlmodel
 
 # Fine-tuning depuis un modèle existant
-python htr_md.py train \
+python3.11 htr_md.py train \
     --data dataset/ \
     --output models/mon_modele_v2.mlmodel \
     --base-model models/mon_modele.mlmodel \
@@ -169,13 +169,13 @@ vers deux
 
 ```bash
 # Pipeline complet
-python htr_md.py run --input IMAGE --model MODEL --output FICHIER.md
+python3.11 htr_md.py run --input IMAGE --model MODEL --output FICHIER.md
 
 # Segmentation seule (pour annotation)
-python htr_md.py segment --input IMAGE --out-dir DOSSIER/
+python3.11 htr_md.py segment --input IMAGE --out-dir DOSSIER/
 
 # Entraînement
-python htr_md.py train --data DATASET/ --output MODEL.mlmodel [--base-model BASE] [--epochs N]
+python3.11 htr_md.py train --data DATASET/ --output MODEL.mlmodel [--base-model BASE] [--epochs N]
 ```
 
 ---
@@ -206,6 +206,6 @@ htr-md/
 ## Tests
 
 ```bash
-pip install pytest
+python3.11 -m pip install pytest
 pytest tests/
 ```

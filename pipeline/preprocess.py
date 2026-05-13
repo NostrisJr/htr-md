@@ -1,11 +1,44 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 from PIL import Image, ImageOps
 
+_PDF_DPI = 300  # render resolution for PDF pages
+
+
+def load_pages(path: str) -> list[Image.Image]:
+    """Load and preprocess all pages from an image file or a multi-page PDF."""
+    if Path(path).suffix.lower() == '.pdf':
+        return _load_pdf_pages(path)
+    return [preprocess(path)]
+
+
+def _load_pdf_pages(path: str) -> list[Image.Image]:
+    try:
+        import fitz  # PyMuPDF
+    except ImportError:
+        raise ImportError(
+            "PyMuPDF is required for PDF input. "
+            "Install with: pip install PyMuPDF"
+        )
+    scale = _PDF_DPI / 72
+    doc = fitz.open(path)
+    pages = []
+    for page in doc:
+        pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), colorspace=fitz.csGRAY)
+        img = Image.frombytes('L', (pix.width, pix.height), pix.samples)
+        pages.append(_clean(img))
+    doc.close()
+    return pages
+
 
 def preprocess(image_path: str) -> Image.Image:
-    img = Image.open(image_path).convert('L')
+    return _clean(Image.open(image_path).convert('L'))
+
+
+def _clean(img: Image.Image) -> Image.Image:
     img = ImageOps.autocontrast(img, cutoff=2)
     img = _deskew(img)
     img = _binarize(img)

@@ -25,12 +25,16 @@ def segment(image: Image.Image) -> list[Image.Image]:
     return line_images
 
 
-def save_line_images(line_images: list[Image.Image], out_dir: str) -> list[str]:
+def save_line_images(
+    line_images: list[Image.Image],
+    out_dir: str,
+    prefix: str = '',
+) -> list[str]:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     paths = []
     for i, img in enumerate(line_images):
-        path = out / f"line_{i:04d}.png"
+        path = out / f"{prefix}line_{i:04d}.png"
         img.save(path)
         paths.append(str(path))
     return paths
